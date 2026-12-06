@@ -6,7 +6,7 @@
 
 Нельзя без отдельной резервной копии и явной необходимости:
 
-- удалять базу `surgeon`, PostgreSQL-тома или каталог `postgres-data`;
+- удалять базу `surgeon`, PostgreSQL-тома или каталоги `postgres-data` и `postgres-data-standalone`;
 - удалять миграции из `prisma/migrations`;
 - выполнять `docker compose down -v` — флаг `-v` удаляет тома с базой и документами;
 - выполнять `git reset --hard`, `git clean -fd` или `git push --force`;
@@ -180,25 +180,25 @@ psql -h localhost -p 5432 -U surgeon -d surgeon
 
 Вторая команда запросит пароль пользователя базы. Не выводите `DATABASE_URL` и не отправляйте его в чат или журнал.
 
-На текущей Windows-машине рабочая локальная база находится на `localhost:5432`. Другой PostgreSQL, принадлежащий KOMPAS-3D и работающий на порту `5433`, не используется сайтом и не должен останавливаться или изменяться.
+На текущей Windows-машине рабочая локальная база находится на `localhost:5432`. PostgreSQL 16.16 установлен отдельно для текущего пользователя и не зависит от других программ.
 
-Если рабочая база была создана отдельным кластером по локальной инструкции, её данные и лог находятся:
+Исполняемые файлы, данные и лог сайта находятся:
 
 ```text
-C:/Users/Алексей/AppData/Local/surgeon-website/postgres-data
-C:/Users/Алексей/AppData/Local/surgeon-website/postgres.log
+C:/Users/Алексей/AppData/Local/surgeon-website/postgresql-16.16/pgsql/bin
+C:/Users/Алексей/AppData/Local/surgeon-website/postgres-data-standalone
+C:/Users/Алексей/AppData/Local/surgeon-website/postgres-standalone.log
 ```
 
-Сначала прочитайте лог. Для повторного запуска этого кластера в Git Bash:
+Управление этим кластером из корня проекта:
 
 ```sh
-PGBIN="/c/Program Files/ASCON/KOMPAS-3D v23 Home/Libs/PolynomLib/Templates/LocalBase/bin"
-PGDATA="C:/Users/Алексей/AppData/Local/surgeon-website/postgres-data"
-PGLOG="C:/Users/Алексей/AppData/Local/surgeon-website/postgres.log"
-"$PGBIN/pg_ctl.exe" -D "$PGDATA" -l "$PGLOG" -o "-p 5432" -w start
+npm run db:start
+npm run db:status
+npm run db:stop
 ```
 
-Если каталог или версия PostgreSQL на компьютере другая, не запускайте эту команду без корректировки путей.
+Эти команды не требуют прав администратора и управляют только базой сайта. Для другого расположения PostgreSQL можно задать переменные `SURGEON_PGBIN`, `SURGEON_PGDATA` и при необходимости `SURGEON_PGLOG`. Обычные переменные `PGBIN`, `PGDATA` и `PGLOG` намеренно игнорируются, чтобы не управлять чужим кластером.
 
 ### 6.2. Примените миграции
 
