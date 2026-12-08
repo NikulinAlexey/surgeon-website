@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { contentSchema, doctorSchema, organizationInfoSchema, pageSchema, passwordSchema, profileSchema, registerSchema } from "../../src/lib/validation";
+import { contentSchema, doctorSchema, organizationInfoSchema, pageSchema, passwordSchema, profileSchema, questionSchema, registerSchema } from "../../src/lib/validation";
 
 const validContent = {
   kind: "ARTICLE",
@@ -79,5 +79,11 @@ describe("server validation", () => {
     expect(doctorSchema.parse(doctor)).toMatchObject({ isPublished: true, sortOrder: 0 });
     expect(doctorSchema.safeParse({ ...doctor, education: "" }).success).toBe(false);
     expect(doctorSchema.safeParse({ ...doctor, qualification: "" }).success).toBe(false);
+  });
+
+  it("validates question length and audience", () => {
+    expect(questionSchema.parse({ body: "Как подготовиться к приёму?", audience: "PATIENT" })).toMatchObject({ audience: "PATIENT" });
+    expect(questionSchema.safeParse({ body: "Коротко", audience: "PATIENT" }).success).toBe(false);
+    expect(questionSchema.safeParse({ body: "Вопрос специалиста по материалам", audience: "EDITOR" }).success).toBe(false);
   });
 });

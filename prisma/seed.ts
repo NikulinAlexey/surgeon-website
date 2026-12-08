@@ -1,7 +1,10 @@
 import "dotenv/config";
+import path from "node:path";
+import { readFile } from "node:fs/promises";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "../src/generated/prisma/client";
 import { hashPassword } from "../src/lib/password";
+import { deleteStoredFile, storeFile } from "../src/lib/storage";
 
 const databaseUrl = process.env.DATABASE_URL;
 if (!databaseUrl) throw new Error("DATABASE_URL is required");
@@ -93,6 +96,19 @@ const pages = [
   { slug: "accessibility", title: "Доступность сайта", subtitle: "", body: accessibilityBody, faq: [] },
 ];
 
+const seedDownloads = [
+  { slug: "patient-hospital-list", audience: "PATIENT", title: "Что взять с собой в стационар", description: "Памятка с основным перечнем документов и личных вещей.", fileName: "patient-hospital-list.pdf", originalName: "Что взять в стационар.pdf", mimeType: "application/pdf", sortOrder: 10 },
+  { slug: "patient-preparation", audience: "PATIENT", title: "Подготовка к посещению врача", description: "Шаблон памятки: как подготовить сведения о симптомах и вопросы врачу.", fileName: "patient-preparation.docx", originalName: "Подготовка к приёму.docx", mimeType: "application/vnd.openxmlformats-officedocument.wordprocessingml.document", sortOrder: 20 },
+  { slug: "patient-diary", audience: "PATIENT", title: "Дневник наблюдений", description: "Таблица для записи показателей и комментариев по дням.", fileName: "patient-diary.xlsx", originalName: "Дневник наблюдений.xlsx", mimeType: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", sortOrder: 30 },
+  { slug: "patient-research", audience: "PATIENT", title: "Информация об исследованиях", description: "Пример цветной памятки в формате изображения.", fileName: "patient-research.png", originalName: "Информация об исследованиях.png", mimeType: "image/png", sortOrder: 40 },
+  { slug: "patient-questionnaire", audience: "PATIENT", title: "Опросник перед приёмом", description: "Шаблон вопросов о принимаемых лекарствах и аллергии.", fileName: "patient-questionnaire.csv", originalName: "Опросник пациента.csv", mimeType: "text/csv", sortOrder: 50 },
+  { slug: "patient-visit", audience: "PATIENT", title: "Документы для визита", description: "Короткий текстовый список документов для консультации.", fileName: "patient-visit.txt", originalName: "Документы для визита.txt", mimeType: "text/plain", sortOrder: 60 },
+  { slug: "specialist-protocol", audience: "SPECIALIST", title: "Протокол консилиума", description: "Шаблон для фиксации участников, повестки и решений.", fileName: "specialist-protocol.docx", originalName: "Протокол консилиума.docx", mimeType: "application/vnd.openxmlformats-officedocument.wordprocessingml.document", sortOrder: 10 },
+  { slug: "specialist-register", audience: "SPECIALIST", title: "Рабочий журнал", description: "Таблица для планирования задач и контроля их выполнения.", fileName: "specialist-register.xlsx", originalName: "Рабочий журнал.xlsx", mimeType: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", sortOrder: 20 },
+  { slug: "specialist-algorithm", audience: "SPECIALIST", title: "Алгоритм работы отделения", description: "Демонстрационный PDF для профессионального раздела.", fileName: "specialist-algorithm.pdf", originalName: "Алгоритм работы отделения.pdf", mimeType: "application/pdf", sortOrder: 30 },
+  { slug: "specialist-conference", audience: "SPECIALIST", title: "Календарь конференций", description: "Шаблон таблицы профессиональных мероприятий.", fileName: "specialist-conference.csv", originalName: "Календарь конференций.csv", mimeType: "text/csv", sortOrder: 40 },
+] as const;
+
 async function main() {
   const existingAdmin = await db.user.findFirst({ where: { role: "ADMIN" } });
   if (!existingAdmin) {
@@ -102,6 +118,7 @@ async function main() {
     await db.user.create({ data: { email, passwordHash: await hashPassword(password), firstName: "Администратор", lastName: "Сайта", role: "ADMIN", emailVerifiedAt: new Date() } });
     console.log(`Administrator created: ${email}`);
   }
+  const admin = existingAdmin ?? await db.user.findFirstOrThrow({ where: { role: "ADMIN" } });
 
   for (const page of pages) {
     const existing = await db.page.findUnique({ where: { slug: page.slug } });
@@ -128,7 +145,33 @@ async function main() {
     },
     update: {},
   });
-  console.log(`Seed complete: ${pages.length} editable pages`);
+  for (const item of seedDownloads) {
+    const existing = await db.download.findUnique({ where: { slug: item.slug } });
+    if (existing) continue;
+    const data = await readFile(path.resolve("prisma/seed-files", item.fileName));
+    const storageKey = await storeFile(data, item.mimeType);
+    try {
+      await db.download.create({ data: {
+        slug: item.slug,
+        title: item.title,
+        description: item.description,
+        audience: item.audience,
+        sortOrder: item.sortOrder,
+        media: { create: {
+          storageKey,
+          originalName: item.originalName,
+          mimeType: item.mimeType,
+          size: data.length,
+          isPublic: item.audience === "PATIENT",
+          uploadedById: admin.id,
+        } },
+      } });
+    } catch (error) {
+      await deleteStoredFile(storageKey);
+      throw error;
+    }
+  }
+  console.log(`Seed complete: ${pages.length} editable pages, ${seedDownloads.length} download templates`);
 }
 
 main().finally(() => db.$disconnect());

@@ -8,6 +8,7 @@ import { useLockBodyScroll } from "@/hooks/useLockBodyScroll";
 import Burger from "./Burger";
 import SvgIcon from "../ui/SvgIcon";
 import ButtonLink from "../ui/ButtonLink";
+import type { ClientUser } from "@/types/user";
 
 const navArray = [
   { title: "О нас", link: "/about" },
@@ -24,7 +25,7 @@ interface HeaderProps {
 function HeaderComponent({ compact, phone }: HeaderProps) {
   const pathname = usePathname();
   const [isBurgerClicked, setIsBurgerClicked] = useState(false);
-  const [isLoggedIn, setIsLoggedIn] = useState<boolean | null>(null);
+  const [currentUser, setCurrentUser] = useState<ClientUser | null | undefined>(undefined);
   const [isScrolled, setIsScrolled] = useState(false);
   const headerRef = useRef<HTMLElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
@@ -41,9 +42,9 @@ function HeaderComponent({ compact, phone }: HeaderProps) {
       try {
         const response = await fetch("/api/auth/me", { cache: "no-store" });
         const data = await response.json();
-        if (active) setIsLoggedIn(Boolean(data.user));
+        if (active) setCurrentUser(data.user || null);
       } catch {
-        if (active) setIsLoggedIn(false);
+        if (active) setCurrentUser(null);
       }
     };
     void updateLoginStatus();
@@ -102,6 +103,11 @@ function HeaderComponent({ compact, phone }: HeaderProps) {
     return () => resizeObserver.disconnect();
   }, []);
 
+  const isLoggedIn = Boolean(currentUser);
+  const visibleNav = navArray.filter(({ link }) => link !== "/specialists" || (
+    currentUser?.role === "SPECIALIST" && currentUser.verification?.status === "APPROVED"
+  ));
+
   return (
     <header
       id="header"
@@ -126,7 +132,7 @@ function HeaderComponent({ compact, phone }: HeaderProps) {
               <div className="header__nav nav">
                 <div className="nav__body">
                   <ul className="nav__list">
-                    {navArray.map(({ link, title }) => {
+                    {visibleNav.map(({ link, title }) => {
                       const isActive = pathname === link || pathname.startsWith(`${link}/`);
                       return (
                         <li className="nav__item" key={link}>
@@ -149,7 +155,7 @@ function HeaderComponent({ compact, phone }: HeaderProps) {
                     </Link>
                   )}
                   <div className="nav__profile" suppressHydrationWarning>
-                    {isLoggedIn === null ? (
+                    {currentUser === undefined ? (
                       <span className="nav__profile-placeholder" aria-hidden="true" />
                     ) : (
                       <ButtonLink

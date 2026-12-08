@@ -99,5 +99,22 @@
     font-weight: var(--font-weight-semibold);
   }
 
-  &--employee { cursor: default; }
+  &--employee {
+    cursor: default;
+
+    .content-card__header { aspect-ratio: 4 / 3; }
+    .content-card__img { object-position: center 22%; }
+    .content-card__description { -webkit-line-clamp: 2; }
+  }
+
+  &__details-button {
+    align-self: flex-start;
+    padding-right: var(--spacing-0);
+    padding-bottom: var(--spacing-0);
+    padding-left: var(--spacing-0);
+    border: 0;
+    background: transparent;
+    cursor: pointer;
+    text-align: left;
+  }
 }

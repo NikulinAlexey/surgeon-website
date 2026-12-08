@@ -14,6 +14,7 @@ export async function GET() {
         specialistProfile: { select: { specialization: true, experience: true, description: true, createdAt: true, updatedAt: true } },
         consents: { select: { document: true, documentVersion: true, acceptedAt: true, revokedAt: true }, orderBy: { acceptedAt: "asc" } },
         verificationRequests: { select: { status: true, submittedAt: true, reviewedAt: true, rejectionReason: true, documents: { select: { originalName: true, mimeType: true, size: true, createdAt: true } } }, orderBy: { submittedAt: "asc" } },
+        questions: { select: { body: true, answer: true, audience: true, createdAt: true, answeredAt: true }, orderBy: { createdAt: "asc" } },
       },
     });
     return NextResponse.json({ exportedAt: new Date().toISOString(), user: data }, {

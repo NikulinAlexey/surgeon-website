@@ -10,6 +10,7 @@ import { useToast } from "@/components/ui/Toast";
 import { ProfileForm } from "./ProfileForm";
 import { SpecialistInfo } from "./SpecialistInfo";
 import { SpecialistSection } from "./SpecialistSection";
+import { ProfileNotifications } from "./ProfileNotifications";
 import { AccountSettings } from "./AccountSettings";
 import { ClientUser } from "@/types/user";
 import { apiRequest } from "@/lib/client-api";
@@ -124,6 +125,7 @@ export function ProfileView({ initialUser }: { initialUser: ClientUser }) {
                 onSubmit={handleSubmitSpecialist}
                 onCancel={() => { setShowSpecialistForm(false); setDocuments([]); }}
               />}
+              <ProfileNotifications />
               <AccountSettings role={user.role} />
               <div className="dashboard__actions">
                 {(user.role === "ADMIN" || user.role === "EDITOR") && <ButtonLink variant="outline" size="md" href="/admin" text="Открыть административную панель" />}

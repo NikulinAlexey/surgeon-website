@@ -76,6 +76,10 @@ export async function requireRole(...roles: UserRole[]) {
   return user;
 }
 
+export function isVerifiedSpecialist(user: CurrentUser) {
+  return user.role === "SPECIALIST" && user.verificationRequests[0]?.status === "APPROVED";
+}
+
 export function isContentEditor(user: CurrentUser) {
   return user.role === "EDITOR" || user.role === "ADMIN";
 }

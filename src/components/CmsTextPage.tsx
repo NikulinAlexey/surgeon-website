@@ -14,7 +14,7 @@ const sectionLabels: Record<string, string> = {
   specialists: "Специалистам",
 };
 
-export async function CmsTextPage({ slug, showFaq = true }: { slug: string; showFaq?: boolean }) {
+export async function CmsTextPage({ slug, showFaq = true, children }: { slug: string; showFaq?: boolean; children?: React.ReactNode }) {
   const [page, settings] = await Promise.all([getCmsPage(slug), getSiteSettings()]);
   if (!page) notFound();
   const segments = slug.split("/");
@@ -44,6 +44,7 @@ export async function CmsTextPage({ slug, showFaq = true }: { slug: string; show
             <p className="empty-state">Информация для этого раздела готовится к публикации.</p>
           </Section>
         )}
+        {children}
         {showFaq && page.faq.length > 0 && <FAQ id="page-faq" title="Часто задаваемые вопросы" faqData={page.faq} />}
       </main>
       <Footer {...footerProps} />

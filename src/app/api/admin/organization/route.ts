@@ -12,7 +12,7 @@ export async function GET() {
     await requireRole("EDITOR", "ADMIN");
     const [info, doctors, services] = await Promise.all([
       getOrganizationInfo(),
-      db.doctor.findMany({ orderBy: [{ sortOrder: "asc" }, { fullName: "asc" }] }),
+      db.doctor.findMany({ orderBy: [{ sortOrder: "asc" }, { fullName: "asc" }], include: { photoMedia: true } }),
       db.medicalService.findMany({ orderBy: [{ sortOrder: "asc" }, { title: "asc" }] }),
     ]);
     return NextResponse.json({ info, doctors, services, checklist: getOrganizationChecklist(info) });

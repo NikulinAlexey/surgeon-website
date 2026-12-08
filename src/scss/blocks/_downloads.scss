@@ -1,0 +1,63 @@
+.downloads__lead {
+  max-width: var(--content-measure);
+  margin: 0 0 var(--spacing-24);
+  color: var(--color-text-secondary);
+  font-family: var(--font-family-secondary);
+  line-height: var(--line-height-relaxed);
+}
+
+.downloads__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+  gap: var(--spacing-20);
+}
+
+.download-card {
+  --download-accent: #3478a7;
+  --download-surface: #eaf4fb;
+  display: flex;
+  flex-direction: column;
+  min-height: 250px;
+  padding: var(--spacing-24);
+  border: var(--stroke-sm) solid color-mix(in srgb, var(--download-accent) 24%, transparent);
+  border-radius: var(--radius-xl);
+  color: var(--color-text-primary);
+  background: var(--download-surface);
+  box-shadow: var(--shadow-xs);
+  text-decoration: none;
+  transition: transform $animation-speed, box-shadow $animation-speed;
+}
+
+.download-card:hover {
+  transform: translateY(-3px);
+  box-shadow: var(--shadow-md);
+}
+
+.download-card--pdf { --download-accent: #c33d46; --download-surface: #fff0f0; }
+.download-card--doc, .download-card--docx { --download-accent: #3168b1; --download-surface: #edf3ff; }
+.download-card--xls, .download-card--xlsx, .download-card--csv { --download-accent: #27805c; --download-surface: #edf8f1; }
+.download-card--ppt, .download-card--pptx { --download-accent: #c55b2d; --download-surface: #fff3ec; }
+.download-card--png, .download-card--jpg, .download-card--jpeg, .download-card--webp, .download-card--gif, .download-card--bmp, .download-card--tif, .download-card--tiff { --download-accent: #8155a6; --download-surface: #f6effb; }
+.download-card--txt { --download-accent: #54707c; --download-surface: #f0f5f6; }
+
+.download-card__badge {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  min-height: 38px;
+  margin-bottom: var(--spacing-20);
+  padding: var(--spacing-4) var(--spacing-12);
+  border-radius: var(--radius-md);
+  color: #fff;
+  background: var(--download-accent);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-bold);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.download-card__content { display: grid; gap: var(--spacing-12); }
+.download-card__title { font-size: var(--font-size-lg); line-height: var(--line-height-snug); }
+.download-card__description { color: var(--color-text-secondary); font-family: var(--font-family-secondary); font-size: var(--font-size-sm); line-height: var(--line-height-relaxed); }
+.download-card__footer { display: flex; justify-content: space-between; align-items: center; gap: var(--spacing-12); margin-top: auto; padding-top: var(--spacing-24); color: var(--color-text-muted); font-size: var(--font-size-sm); }
+.download-card__action { color: var(--download-accent); font-weight: var(--font-weight-bold); }

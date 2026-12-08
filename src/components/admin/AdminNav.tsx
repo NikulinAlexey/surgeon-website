@@ -9,16 +9,18 @@ const editorLinks = [
   { href: "/admin", label: "Обзор" },
   { href: "/admin/content", label: "Материалы" },
   { href: "/admin/pages", label: "Страницы и FAQ" },
+  { href: "/admin/downloads", label: "Файлы" },
   { href: "/admin/organization", label: "Организация" },
   { href: "/admin/settings", label: "Контакты" },
 ];
 const adminLinks = [
+  { href: "/admin/questions", label: "Вопросы" },
   { href: "/admin/verifications", label: "Верификация" },
   { href: "/admin/users", label: "Пользователи" },
   { href: "/admin/audit", label: "Журнал" },
 ];
 
-export function AdminNav({ role, pendingCount = 0 }: { role: ClientUserRole; pendingCount?: number }) {
+export function AdminNav({ role, pendingCount = 0, questionCount = 0 }: { role: ClientUserRole; pendingCount?: number; questionCount?: number }) {
   const pathname = usePathname();
   const [isOpen, setIsOpen] = useState(false);
   const links = role === "ADMIN" ? [...editorLinks, ...adminLinks] : editorLinks;
@@ -51,6 +53,7 @@ export function AdminNav({ role, pendingCount = 0 }: { role: ClientUserRole; pen
             <Link key={link.href} href={link.href} className="admin-nav__link" aria-current={active ? "page" : undefined}>
               <span>{link.label}</span>
               {link.href === "/admin/verifications" && pendingCount > 0 && <span className="admin-nav__badge">{pendingCount}</span>}
+              {link.href === "/admin/questions" && questionCount > 0 && <span className="admin-nav__badge">{questionCount}</span>}
             </Link>
           );
         })}

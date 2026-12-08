@@ -117,6 +117,7 @@ export const doctorSchema = z.object({
   specialization: z.string().trim().min(2).max(200),
   education: z.string().trim().min(2).max(10_000),
   qualification: z.string().trim().min(2).max(10_000),
+  photoAlt: z.string().trim().max(240).default(""),
   sortOrder: z.coerce.number().int().min(0).max(10_000).default(0),
   isPublished: z.boolean().default(true),
 });
@@ -133,3 +134,19 @@ export const medicalServiceSchema = z.object({
 
 export const consentRevokeSchema = z.object({ document: z.literal("communication") });
 export const deleteAccountSchema = z.object({ password: z.string().min(1).max(72) });
+
+export const downloadSchema = z.object({
+  title: z.string().trim().min(3).max(220),
+  description: z.string().trim().max(1200).default(""),
+  audience: z.enum(["PATIENT", "SPECIALIST"]),
+  sortOrder: z.coerce.number().int().min(0).max(10_000).default(0),
+});
+
+export const questionSchema = z.object({
+  body: z.string().trim().min(10, "Вопрос должен содержать не менее 10 символов").max(5000),
+  audience: z.enum(["PATIENT", "SPECIALIST"]),
+});
+
+export const questionAnswerSchema = z.object({
+  answer: z.string().trim().min(2).max(10_000),
+});

@@ -41,43 +41,51 @@ enum ContentStatus {
   ARCHIVED
 }
 
+enum Audience {
+  PATIENT
+  SPECIALIST
+}
+
 model User {
-  id                String              @id @default(uuid())
-  email             String              @unique
-  phone             String?
-  passwordHash      String
-  firstName         String
-  lastName          String
-  patronymic        String?
-  birthDate         DateTime?
-  role              UserRole            @default(PATIENT)
-  status            UserStatus          @default(ACTIVE)
-  emailVerifiedAt   DateTime?
-  createdAt         DateTime            @default(now())
-  updatedAt         DateTime            @updatedAt
-  sessions          Session[]
-  authTokens        AuthToken[]
-  specialistProfile SpecialistProfile?
+  id                   String                @id @default(uuid())
+  email                String                @unique
+  phone                String?
+  passwordHash         String
+  firstName            String
+  lastName             String
+  patronymic           String?
+  birthDate            DateTime?
+  role                 UserRole              @default(PATIENT)
+  status               UserStatus            @default(ACTIVE)
+  emailVerifiedAt      DateTime?
+  createdAt            DateTime              @default(now())
+  updatedAt            DateTime              @updatedAt
+  sessions             Session[]
+  authTokens           AuthToken[]
+  specialistProfile    SpecialistProfile?
   verificationRequests VerificationRequest[] @relation("VerificationApplicant")
-  reviewedRequests  VerificationRequest[] @relation("VerificationReviewer")
-  articles          ContentEntry[]      @relation("ContentAuthor")
-  contentRevisions  ContentRevision[]
-  pageRevisions     PageRevision[]
-  media             Media[]
-  auditLogs         AuditLog[]
-  consents          Consent[]
+  reviewedRequests     VerificationRequest[] @relation("VerificationReviewer")
+  articles             ContentEntry[]        @relation("ContentAuthor")
+  contentRevisions     ContentRevision[]
+  pageRevisions        PageRevision[]
+  media                Media[]
+  auditLogs            AuditLog[]
+  consents             Consent[]
+  questions            Question[]
+  answeredQuestions    Question[]            @relation("QuestionAnsweredBy")
+  notifications        Notification[]
 
   @@index([role, status])
   @@index([createdAt])
 }
 
 model Session {
-  id        String   @id @default(uuid())
-  tokenHash String   @unique
-  userId    String
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  expiresAt DateTime
-  createdAt DateTime @default(now())
+  id         String   @id @default(uuid())
+  tokenHash  String   @unique
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
   lastUsedAt DateTime @default(now())
 
   @@index([userId, expiresAt])
@@ -108,14 +116,14 @@ model SpecialistProfile {
 }
 
 model VerificationRequest {
-  id              String                @id @default(uuid())
+  id              String                 @id @default(uuid())
   userId          String
-  user            User                  @relation("VerificationApplicant", fields: [userId], references: [id], onDelete: Cascade)
-  status          VerificationStatus    @default(PENDING)
-  rejectionReason String?               @db.Text
+  user            User                   @relation("VerificationApplicant", fields: [userId], references: [id], onDelete: Cascade)
+  status          VerificationStatus     @default(PENDING)
+  rejectionReason String?                @db.Text
   reviewerId      String?
-  reviewer        User?                 @relation("VerificationReviewer", fields: [reviewerId], references: [id], onDelete: SetNull)
-  submittedAt     DateTime              @default(now())
+  reviewer        User?                  @relation("VerificationReviewer", fields: [reviewerId], references: [id], onDelete: SetNull)
+  submittedAt     DateTime               @default(now())
   reviewedAt      DateTime?
   documents       VerificationDocument[]
 
@@ -145,26 +153,28 @@ model Media {
   uploadedBy   User           @relation(fields: [uploadedById], references: [id], onDelete: Cascade)
   createdAt    DateTime       @default(now())
   content      ContentEntry[]
+  doctors      Doctor[]
+  download     Download?
 }
 
 model ContentEntry {
-  id             String           @id @default(uuid())
+  id             String            @id @default(uuid())
   kind           ContentKind
-  slug           String           @unique
+  slug           String            @unique
   title          String
-  excerpt        String           @db.Text
-  body           String           @db.Text
-  status         ContentStatus    @default(DRAFT)
+  excerpt        String            @db.Text
+  body           String            @db.Text
+  status         ContentStatus     @default(DRAFT)
   authorId       String
-  author         User             @relation("ContentAuthor", fields: [authorId], references: [id])
+  author         User              @relation("ContentAuthor", fields: [authorId], references: [id])
   coverMediaId   String?
-  coverMedia     Media?           @relation(fields: [coverMediaId], references: [id], onDelete: SetNull)
+  coverMedia     Media?            @relation(fields: [coverMediaId], references: [id], onDelete: SetNull)
   coverAlt       String?
   seoTitle       String?
   seoDescription String?
   publishedAt    DateTime?
-  createdAt      DateTime         @default(now())
-  updatedAt      DateTime         @updatedAt
+  createdAt      DateTime          @default(now())
+  updatedAt      DateTime          @updatedAt
   revisions      ContentRevision[]
 
   @@index([kind, status, publishedAt])
@@ -236,58 +246,107 @@ model OrganizationInfo {
   licenseIssuedBy    String   @default("")
   licenseIssueDate   String   @default("")
   licenseValidUntil  String   @default("")
-  licenseActivities  String   @db.Text @default("")
-  stateGuaranteeInfo String   @db.Text @default("")
-  appointmentInfo    String   @db.Text @default("")
-  insuranceInfo      String   @db.Text @default("")
+  licenseActivities  String   @default("") @db.Text
+  stateGuaranteeInfo String   @default("") @db.Text
+  appointmentInfo    String   @default("") @db.Text
+  insuranceInfo      String   @default("") @db.Text
   updatedAt          DateTime @updatedAt
 
-  doctors            Doctor[]
-  services           MedicalService[]
+  doctors  Doctor[]
+  services MedicalService[]
 }
 
 model Doctor {
-  id             String   @id @default(uuid())
+  id             String           @id @default(uuid())
   organizationId Int
   organization   OrganizationInfo @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   fullName       String
   position       String
   specialization String
-  education      String   @db.Text
-  qualification  String   @db.Text
-  sortOrder      Int      @default(0)
-  isPublished    Boolean  @default(true)
-  createdAt      DateTime @default(now())
-  updatedAt      DateTime @updatedAt
+  education      String           @db.Text
+  qualification  String           @db.Text
+  photoMediaId   String?
+  photoMedia     Media?           @relation(fields: [photoMediaId], references: [id], onDelete: SetNull)
+  photoAlt       String           @default("")
+  sortOrder      Int              @default(0)
+  isPublished    Boolean          @default(true)
+  createdAt      DateTime         @default(now())
+  updatedAt      DateTime         @updatedAt
 
   @@index([organizationId, isPublished, sortOrder])
 }
 
 model MedicalService {
-  id             String   @id @default(uuid())
+  id             String           @id @default(uuid())
   organizationId Int
   organization   OrganizationInfo @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   title          String
-  description    String   @db.Text
-  price          String   @default("")
-  duration       String   @default("")
-  isPaid         Boolean  @default(false)
-  sortOrder      Int      @default(0)
-  isPublished    Boolean  @default(true)
-  createdAt      DateTime @default(now())
-  updatedAt      DateTime @updatedAt
+  description    String           @db.Text
+  price          String           @default("")
+  duration       String           @default("")
+  isPaid         Boolean          @default(false)
+  sortOrder      Int              @default(0)
+  isPublished    Boolean          @default(true)
+  createdAt      DateTime         @default(now())
+  updatedAt      DateTime         @updatedAt
 
   @@index([organizationId, isPublished, sortOrder])
 }
 
+model Download {
+  id          String   @id @default(uuid())
+  slug        String   @unique
+  title       String
+  description String   @db.Text
+  audience    Audience
+  sortOrder   Int      @default(0)
+  isPublished Boolean  @default(true)
+  mediaId     String   @unique
+  media       Media    @relation(fields: [mediaId], references: [id], onDelete: Cascade)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([audience, isPublished, sortOrder])
+}
+
+model Question {
+  id           String        @id @default(uuid())
+  body         String        @db.Text
+  audience     Audience
+  answer       String?       @db.Text
+  userId       String
+  user         User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  answeredById String?
+  answeredBy   User?         @relation("QuestionAnsweredBy", fields: [answeredById], references: [id], onDelete: SetNull)
+  answeredAt   DateTime?
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+  notification Notification?
+
+  @@index([audience, answeredAt, createdAt])
+  @@index([userId, createdAt])
+}
+
+model Notification {
+  id         String   @id @default(uuid())
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  questionId String   @unique
+  question   Question @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  isRead     Boolean  @default(false)
+  createdAt  DateTime @default(now())
+
+  @@index([userId, createdAt])
+}
+
 model Consent {
-  id             String   @id @default(uuid())
-  userId         String
-  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  document       String
+  id              String    @id @default(uuid())
+  userId          String
+  user            User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  document        String
   documentVersion String
-  acceptedAt     DateTime @default(now())
-  revokedAt      DateTime?
+  acceptedAt      DateTime  @default(now())
+  revokedAt       DateTime?
 
   @@index([userId, document])
 }

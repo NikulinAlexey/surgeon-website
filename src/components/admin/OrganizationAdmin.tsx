@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { apiRequest, ApiRequestError } from "@/lib/client-api";
 import { AdminError, AdminSuccess } from "./AdminStates";
@@ -22,13 +23,13 @@ interface OrganizationInfo {
 }
 
 interface ChecklistItem { key: string; label: string; complete: boolean }
-interface Doctor { id: string; fullName: string; position: string; specialization: string; education: string; qualification: string; sortOrder: number; isPublished: boolean }
+interface Doctor { id: string; fullName: string; position: string; specialization: string; education: string; qualification: string; photoAlt: string; photoMedia: { id: string } | null; sortOrder: number; isPublished: boolean }
 interface MedicalService { id: string; title: string; description: string; price: string; duration: string; isPaid: boolean; sortOrder: number; isPublished: boolean }
 
-type DoctorInput = Omit<Doctor, "id">;
+type DoctorInput = Omit<Doctor, "id" | "photoMedia">;
 type ServiceInput = Omit<MedicalService, "id">;
 
-const emptyDoctor: DoctorInput = { fullName: "", position: "", specialization: "", education: "", qualification: "", sortOrder: 0, isPublished: true };
+const emptyDoctor: DoctorInput = { fullName: "", position: "", specialization: "", education: "", qualification: "", photoAlt: "", sortOrder: 0, isPublished: true };
 const emptyService: ServiceInput = { title: "", description: "", price: "", duration: "", isPaid: false, sortOrder: 0, isPublished: true };
 
 export function OrganizationAdmin({ initialInfo, initialDoctors, initialServices, initialChecklist }: {
@@ -102,7 +103,11 @@ function DoctorsManager({ doctors, setDoctors, setError, setMessage }: { doctors
   const [form, setForm] = useState<DoctorInput>(emptyDoctor);
   const [editingId, setEditingId] = useState("");
   const [deleteId, setDeleteId] = useState("");
+  const [photo, setPhoto] = useState<File | null>(null);
+  const [removePhoto, setRemovePhoto] = useState(false);
+  const photoInputRef = useRef<HTMLInputElement>(null);
   const [isSaving, setIsSaving] = useState(false);
+  const editingDoctor = doctors.find((doctor) => doctor.id === editingId);
 
   const submit = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -110,10 +115,17 @@ function DoctorsManager({ doctors, setDoctors, setError, setMessage }: { doctors
     setError("");
     setMessage("");
     try {
-      const result = await apiRequest<{ doctor: Doctor }>(editingId ? `/api/admin/doctors/${editingId}` : "/api/admin/doctors", { method: editingId ? "PATCH" : "POST", body: JSON.stringify(form) });
+      const payload = new FormData();
+      payload.append("payload", JSON.stringify(form));
+      if (photo) payload.append("photo", photo);
+      if (removePhoto) payload.append("removePhoto", "true");
+      const result = await apiRequest<{ doctor: Doctor }>(editingId ? `/api/admin/doctors/${editingId}` : "/api/admin/doctors", { method: editingId ? "PATCH" : "POST", body: payload });
       setDoctors(editingId ? doctors.map((doctor) => doctor.id === editingId ? result.doctor : doctor) : [...doctors, result.doctor]);
       setForm(emptyDoctor);
       setEditingId("");
+      setPhoto(null);
+      setRemovePhoto(false);
+      if (photoInputRef.current) photoInputRef.current.value = "";
       setMessage(editingId ? "Врач обновлён" : "Врач добавлен");
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "Не удалось сохранить врача");
@@ -136,17 +148,55 @@ function DoctorsManager({ doctors, setDoctors, setError, setMessage }: { doctors
     }
   };
 
+  const resetEditor = () => {
+    setForm(emptyDoctor);
+    setEditingId("");
+    setPhoto(null);
+    setRemovePhoto(false);
+    if (photoInputRef.current) photoInputRef.current.value = "";
+  };
+
+  const startEditing = (doctor: Doctor) => {
+    setEditingId(doctor.id);
+    setForm({
+      fullName: doctor.fullName,
+      position: doctor.position,
+      specialization: doctor.specialization,
+      education: doctor.education,
+      qualification: doctor.qualification,
+      photoAlt: doctor.photoAlt,
+      sortOrder: doctor.sortOrder,
+      isPublished: doctor.isPublished,
+    });
+    setPhoto(null);
+    setRemovePhoto(false);
+    if (photoInputRef.current) photoInputRef.current.value = "";
+  };
+
   return <div className="admin-resource-grid">
-    <form className="admin-section" onSubmit={submit}><h2>{editingId ? "Редактирование врача" : "Добавить врача"}</h2><div className="admin-form-grid admin-form-grid--single">
-      <label><span>ФИО *</span><input value={form.fullName} onChange={(event) => setForm({ ...form, fullName: event.target.value })} required /></label>
-      <label><span>Должность *</span><input value={form.position} onChange={(event) => setForm({ ...form, position: event.target.value })} required /></label>
-      <label><span>Специализация *</span><input value={form.specialization} onChange={(event) => setForm({ ...form, specialization: event.target.value })} required /></label>
-      <label><span>Образование *</span><textarea rows={4} value={form.education} onChange={(event) => setForm({ ...form, education: event.target.value })} required /></label>
-      <label><span>Квалификация *</span><textarea rows={4} value={form.qualification} onChange={(event) => setForm({ ...form, qualification: event.target.value })} required /></label>
-      <label><span>Порядок сортировки</span><input type="number" min="0" value={form.sortOrder} onChange={(event) => setForm({ ...form, sortOrder: Number(event.target.value) })} /></label>
-      <label className="admin-check"><input type="checkbox" checked={form.isPublished} onChange={(event) => setForm({ ...form, isPublished: event.target.checked })} /><span>Опубликовать на сайте</span></label>
-    </div><div className="admin-submit-bar"><button className="admin-button admin-button--primary" type="submit" disabled={isSaving}>{isSaving ? "Сохранение…" : editingId ? "Сохранить врача" : "Добавить врача"}</button>{editingId && <button className="admin-button" type="button" onClick={() => { setForm(emptyDoctor); setEditingId(""); }}>Отмена</button>}</div></form>
-    <section className="admin-section"><h2>Медицинские работники</h2>{doctors.length === 0 ? <p className="admin__empty">Врачи не добавлены.</p> : <div className="admin-page-list">{doctors.map((doctor) => <article key={doctor.id}><div><h3>{doctor.fullName}</h3><p>{doctor.position} · {doctor.specialization}</p><small>{doctor.isPublished ? "Опубликовано" : "Скрыто"} · Порядок {doctor.sortOrder}</small></div><div className="admin-actions"><button type="button" onClick={() => { setEditingId(doctor.id); setForm({ fullName: doctor.fullName, position: doctor.position, specialization: doctor.specialization, education: doctor.education, qualification: doctor.qualification, sortOrder: doctor.sortOrder, isPublished: doctor.isPublished }); }}>Редактировать</button><button type="button" className="admin-link--danger" onClick={() => setDeleteId(doctor.id)}>Удалить</button></div></article>)}</div>}</section>
+    <form className="admin-section" onSubmit={submit}>
+      <h2>{editingId ? "Редактирование врача" : "Добавить врача"}</h2>
+      <div className="admin-form-grid admin-form-grid--single">
+        <label><span>ФИО *</span><input value={form.fullName} onChange={(event) => setForm({ ...form, fullName: event.target.value })} required /></label>
+        <label><span>Должность *</span><input value={form.position} onChange={(event) => setForm({ ...form, position: event.target.value })} required /></label>
+        <label><span>Специализация *</span><input value={form.specialization} onChange={(event) => setForm({ ...form, specialization: event.target.value })} required /></label>
+        <label><span>Образование *</span><textarea rows={4} value={form.education} onChange={(event) => setForm({ ...form, education: event.target.value })} required /></label>
+        <label><span>Квалификация *</span><textarea rows={4} value={form.qualification} onChange={(event) => setForm({ ...form, qualification: event.target.value })} required /></label>
+        {editingDoctor?.photoMedia && !removePhoto && (
+          <div className="admin-doctor-photo">
+            <Image src={`/api/media/${editingDoctor.photoMedia.id}`} alt={editingDoctor.photoAlt || editingDoctor.fullName} width={112} height={112} />
+            <span>Текущее фото</span>
+          </div>
+        )}
+        <label><span>Фото специалиста</span><input ref={photoInputRef} type="file" accept="image/jpeg,image/png,image/webp" onChange={(event) => { setPhoto(event.target.files?.[0] || null); setRemovePhoto(false); }} /><small>JPEG, PNG или WebP, до 8 МБ</small></label>
+        <label><span>Альтернативный текст фото</span><input value={form.photoAlt} onChange={(event) => setForm({ ...form, photoAlt: event.target.value })} placeholder="Например: Врач-уролог Андрей Соколов" /></label>
+        {editingDoctor?.photoMedia && <label className="admin-check"><input type="checkbox" checked={removePhoto} onChange={(event) => { setRemovePhoto(event.target.checked); if (event.target.checked) setPhoto(null); }} /><span>Удалить текущее фото</span></label>}
+        <label><span>Порядок сортировки</span><input type="number" min="0" value={form.sortOrder} onChange={(event) => setForm({ ...form, sortOrder: Number(event.target.value) })} /></label>
+        <label className="admin-check"><input type="checkbox" checked={form.isPublished} onChange={(event) => setForm({ ...form, isPublished: event.target.checked })} /><span>Опубликовать на сайте</span></label>
+      </div>
+      <div className="admin-submit-bar"><button className="admin-button admin-button--primary" type="submit" disabled={isSaving}>{isSaving ? "Сохранение…" : editingId ? "Сохранить врача" : "Добавить врача"}</button>{editingId && <button className="admin-button" type="button" onClick={resetEditor}>Отмена</button>}</div>
+    </form>
+    <section className="admin-section"><h2>Медицинские работники</h2>{doctors.length === 0 ? <p className="admin__empty">Врачи не добавлены.</p> : <div className="admin-page-list">{doctors.map((doctor) => <article key={doctor.id}><div><h3>{doctor.fullName}</h3><p>{doctor.position} · {doctor.specialization}</p><small>{doctor.isPublished ? "Опубликовано" : "Скрыто"} · {doctor.photoMedia ? "С фото" : "Без фото"} · Порядок {doctor.sortOrder}</small></div><div className="admin-actions"><button type="button" onClick={() => startEditing(doctor)}>Редактировать</button><button type="button" className="admin-link--danger" onClick={() => setDeleteId(doctor.id)}>Удалить</button></div></article>)}</div>}</section>
     <ConfirmDialog isOpen={Boolean(deleteId)} title="Удалить запись о враче?" description="Запись исчезнет с публичной страницы врачей." confirmLabel="Удалить" danger isLoading={isSaving} onClose={() => setDeleteId("")} onConfirm={() => void remove()} />
   </div>;
 }

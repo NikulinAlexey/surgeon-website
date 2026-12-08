@@ -17,7 +17,7 @@ export async function getPublicOrganization() {
   const organization = await db.organizationInfo.findFirst({
     where: { id: 1 },
     include: {
-      doctors: { where: { isPublished: true }, orderBy: [{ sortOrder: "asc" }, { fullName: "asc" }] },
+      doctors: { where: { isPublished: true }, orderBy: [{ sortOrder: "asc" }, { fullName: "asc" }], include: { photoMedia: true } },
       services: { where: { isPublished: true }, orderBy: [{ sortOrder: "asc" }, { title: "asc" }] },
     },
   });
