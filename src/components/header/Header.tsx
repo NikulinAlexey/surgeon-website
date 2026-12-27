@@ -11,6 +11,7 @@ import ButtonLink from "../ui/ButtonLink";
 import type { ClientUser } from "@/types/user";
 
 const navArray = [
+  { title: "Медицинское учреждение", link: "/clinic" },
   { title: "О нас", link: "/about" },
   { title: "Пациентам", link: "/patients" },
   { title: "Специалистам", link: "/specialists" },

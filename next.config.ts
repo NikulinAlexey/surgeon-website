@@ -7,9 +7,6 @@ const nextConfig: NextConfig = {
     includePaths: ["./src/scss"],
     silenceDeprecations: ["import", "legacy-js-api"],
   },
-  turbopack: {
-    root: process.cwd(),
-  },
   async headers() {
     return [
       {
