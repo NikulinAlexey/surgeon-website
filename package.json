@@ -7,7 +7,7 @@
   },
   "scripts": {
     "dev": "npm run sprite && next dev --turbopack",
-    "build": "npm run sprite && prisma generate && next build --turbopack",
+    "build": "npm run sprite && prisma generate && next build",
     "start": "next start",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
